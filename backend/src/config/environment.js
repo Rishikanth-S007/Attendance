@@ -44,6 +44,8 @@ module.exports = {
   requireDeviceKey: bool('REQUIRE_DEVICE_KEY', true),
 
   faceServiceUrl: process.env.FACE_SERVICE_URL || 'http://127.0.0.1:8000',
+  // Shared secret sent as X-Service-Token. Must equal the face service's FACE_SERVICE_TOKEN.
+  faceServiceToken: process.env.FACE_SERVICE_TOKEN || '',
   faceMaxDistance: num('FACE_MAX_DISTANCE', 0.5),
   faceMinMargin: num('FACE_MIN_MARGIN', 0.04),
   maxFaceTemplates: 5,

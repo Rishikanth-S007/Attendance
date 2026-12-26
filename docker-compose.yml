@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
     depends_on:
       mongo: { condition: service_healthy }
-      face-service: { condition: service_started }
+      face-service: { condition: service_healthy }  # model loads for ~40s; don't take scans before then
     environment:
       NODE_ENV: production
       PORT: 5000
@@ -32,6 +32,8 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
       ALLOWED_ORIGINS: ${DASHBOARD_ORIGIN:-http://localhost:8080}
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      # Set to false for wall-mounted kiosks that have no GPS (see README).
+      GEOFENCE_ENFORCE: ${GEOFENCE_ENFORCE:-true}
     ports: ["5000:5000"]
 
   admin-dashboard:

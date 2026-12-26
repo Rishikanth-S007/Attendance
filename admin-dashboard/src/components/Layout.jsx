@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { isPreview } from '../api/preview';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ export default function Layout() {
         </nav>
         <div className="admin-info">
           Signed in as {adminName}
+          {isPreview() && <div style={{ marginTop: 6, opacity: 0.7 }}>Sample data, not saved</div>}
           <div>
             <button className="btn secondary" style={{ marginTop: 10, width: '100%' , color:'rgb(114, 187, 187)'}} onClick={logout}>
               Log out

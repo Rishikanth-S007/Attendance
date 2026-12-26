@@ -15,6 +15,14 @@
     },
     "plugins": [
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Allow Attendance to access your camera to verify your identity for check-in and check-out."
@@ -30,7 +38,13 @@
       "expo-status-bar"
     ],
     "ios": {
-      "bundleIdentifier": "com.yourcompany.attendance"
+      "bundleIdentifier": "com.yourcompany.attendance",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Attendance connects to your workplace's attendance server on the local network to check you in and out.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
     }
   }
 }

@@ -10,9 +10,13 @@ const { AppError } = require('../utils/errors');
 
 const client = axios.create({ baseURL: env.faceServiceUrl, timeout: 15000 });
 
+function authHeaders() {
+  return env.faceServiceToken ? { 'X-Service-Token': env.faceServiceToken } : {};
+}
+
 async function call(path, form) {
   try {
-    const { data } = await client.post(path, form, { headers: form.getHeaders() });
+    const { data } = await client.post(path, form, { headers: { ...form.getHeaders(), ...authHeaders() } });
     return data;
   } catch (err) {
     throw new AppError(
@@ -22,6 +26,14 @@ async function call(path, form) {
       { cause: err.message }
     );
   }
+}
+
+/**
+ * Fire-and-forget nudge so a sleeping face service starts waking while the
+ * admin is still signing in. Never throws and never delays the caller.
+ */
+function warmUp() {
+  client.get('/api/health', { timeout: 3000 }).catch(() => {});
 }
 
 /** Detect one face, check quality and return its embedding (FR-003). */
@@ -54,4 +66,4 @@ async function compareEmbedding(embedding, registeredEmployees) {
   return call('/api/face/compare', form);
 }
 
-module.exports = { registerFace, recognizeFace, compareEmbedding };
+module.exports = { registerFace, recognizeFace, compareEmbedding, warmUp, authHeaders };

@@ -6,6 +6,7 @@ const env = require('../config/environment');
 const asyncHandler = require('../utils/asyncHandler');
 const { AppError } = require('../utils/errors');
 const { success } = require('../utils/response');
+const faceService = require('../services/faceService');
 
 // Compared against when the email is unknown, so "no such user" costs the same
 // time as "wrong password" and cannot be told apart by timing.
@@ -27,6 +28,7 @@ const login = asyncHandler(async (req, res) => {
   }
 
   const token = jwt.sign({ id: admin._id, role: admin.role }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
+  faceService.warmUp(); // wake a sleeping free-tier face service before the first enrolment
   return success(res, 200, 'Login successful', {
     token,
     admin: { id: admin._id, name: admin.name, role: admin.role },
