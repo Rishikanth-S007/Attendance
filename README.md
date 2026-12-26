@@ -1,61 +1,21 @@
-# Attendance Pro — Face Recognition Attendance System
+## Deployment model
 
-A rebuilt and extended version of the original AI face-recognition attendance project, on the same stack:
-Node/Express + MongoDB, FastAPI + dlib, React admin dashboard, React Native (Expo) employee app.
+Attendance Pro is built to run on your own network with Docker Compose: the Express API, the dlib face service and MongoDB run on one local machine, and kiosks or phones reach it over the LAN. Nothing needs the internet after the images are built.
 
-## What is new
+**Live demo (sample data only):** https://attendance-eight-alpha.vercel.app/ — the admin dashboard running on built-in sample data. There is no server behind it, no sign-in, and nothing you change is saved. It shows the interface, not a running system; the real system is the Docker Compose setup below, which runs on your own hardware.
 
-| Area | Improvement |
-|---|---|
-| Face recognition | Real dlib ResNet embeddings (replaces the placeholder model); quality gate (blur, brightness, size, pose, one face only); multi-angle enrolment; match needs both a distance threshold and a margin over the runner-up; duplicate-face guard |
-| GPS geofencing | Offices with radius; check-in/out must be inside one; accuracy handling; mock-location rejection |
-| Shifts and late rules | Per-employee shifts, grace period, half-day rules, overtime, working days, holidays |
-| Leave | Request from the app (face-verified) or record by admin; approve/reject; yearly balances by type; weekends and holidays not counted |
-| Reports | Attendance register and employee summary as Excel, PDF or CSV (formula-injection safe) |
-| Security | Device keys for the employee app, one-time first-admin setup token, validated queries and bodies, rate limits, embeddings never returned by the API, audit log, scan log |
-| Operations | Docker Compose, Dockerfiles, CI, automated tests |
+### Running it
+1. `cp .env.example .env`, set `JWT_SECRET` (`openssl rand -hex 48`) and `SETUP_TOKEN`.
+2. To use it from another computer or a phone, set `PUBLIC_API_URL=http://<server-ip>:5000/api` and `DASHBOARD_ORIGIN=http://<server-ip>:8080`, then `docker compose up --build`. `PUBLIC_API_URL` is baked into the dashboard at build time, so rebuild after changing it.
+3. Create the first admin once (see Setup above) and delete `SETUP_TOKEN` afterwards.
+4. Forgotten admin password: `docker compose exec backend node src/scripts/reset-admin-password.js <email>`.
 
-## Run with Docker
-
-```bash
-cp .env.example .env        # set JWT_SECRET (openssl rand -hex 48) and SETUP_TOKEN
-docker compose up --build
-```
-Dashboard: http://localhost:8080 · API: http://localhost:5000
-
-### First-time setup
-1. Create the first admin (once):
-   ```bash
-   curl -X POST http://localhost:5000/api/auth/setup-first-admin \
-     -H "x-setup-token: $SETUP_TOKEN" -H "Content-Type: application/json" \
-     -d '{"name":"Admin","email":"you@example.com","password":"a-long-password"}'
-   ```
-   Then remove `SETUP_TOKEN` from `.env`.
-2. Sign in to the dashboard. Create a **Shift** (mark it default), add **Holidays**, and optionally an **Office** (this turns geofencing on).
-3. **Devices** → generate a key for each phone. Copy it; it is shown once.
-4. Add employees, then **Register face** (straight on, plus left/right if possible).
-5. On the phone, install the Expo app, enter the server address (`http://<computer-LAN-IP>:5000/api`) and the device key.
-
-## Run without Docker
-
-```bash
-# MongoDB running locally
-cd face-service && python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn app.main:app --port 8000
-cd backend && cp .env.example .env && npm install && npm run dev
-cd admin-dashboard && npm install && npm run dev
-cd employee-app && npm install && npx expo start
-```
-
-## Tests
-```bash
-cd backend && npm test                         # unit tests
-cd face-service && pytest -q                   # recognition pipeline
-INTEGRATION=1 npm test                         # full workflow (needs MongoDB + face service; see tests/integration.test.js)
-```
-
-## Notes
-- Face matching thresholds, timezone, leave allowances and geofence settings are in `backend/.env.example`.
-- Biometric data is personal data: get employee consent, restrict access, and use `DELETE /api/employees/:id/face` for offboarding.
-- Face recognition from a photo can be fooled by a printed picture; there is no liveness detection yet. Pair with geofencing and supervised devices where that matters.
-- `docs/DOCUMENTATION.md` describes the original design; the sections on rules, API and security are extended by the list above.
+### Known limitations
+- **No liveness detection.** A photo of an enrolled person on a screen can be accepted. Use it where someone supervises the kiosk, or add a liveness check.
+- **Overnight shifts are not supported.** A shift must start and end on the same calendar day.
+- **GPS rules and kiosks.** Once any Office exists, check-in needs a GPS fix inside its radius (accuracy 100 m or better). Wall-mounted devices without GPS should set `GEOFENCE_ENFORCE=false`.
+- **Server clock.** All timestamps come from the server. Keep its clock accurate (NTP, or a hardware clock when offline).
+- **Backups.** Data lives in the `mongo-data` Docker volume. Back it up, for example with `docker compose exec -T mongo mongodump --archive > backup.archive`.
+- **Scale.** Each scan sends every enrolled face template to the face service, which is fine for tens to a few hundred people and slows down beyond that.
+- **Transport.** Traffic on the LAN is plain HTTP, including the device key. Use a trusted network or put a TLS proxy in front.
+- **Minor.** The department filter overrides an employee filter in the attendance list, and two simultaneous leave requests can briefly overspend a balance.
